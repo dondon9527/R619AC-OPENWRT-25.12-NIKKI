@@ -44,7 +44,14 @@ echo "===== Nikki ====="
 
 check_required CONFIG_PACKAGE_nikki
 check_required CONFIG_PACKAGE_luci-app-nikki
-check_required CONFIG_PACKAGE_luci-i18n-nikki-zh-cn
+
+# Chinese translation is optional during firmware build.
+if grep -qx 'CONFIG_PACKAGE_luci-i18n-nikki-zh-cn=y' "$CONFIG"; then
+    echo "[OK] Nikki Chinese translation"
+else
+    echo "[INFO] Nikki Chinese translation not built into firmware"
+fi
+
 check_required CONFIG_PACKAGE_mihomo-meta
 
 echo ""
