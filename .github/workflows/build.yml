@@ -1,4 +1,4 @@
-name: R619AC OpenWrt 25.12.6 Full Build
+name: R619AC OpenWrt 25.12.6 Full Firmware
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -30,21 +30,21 @@ jobs:
             subversion swig time xsltproc libelf-dev \
             device-tree-compiler
 
-      - name: Clone OpenWrt
+      - name: Clone OpenWrt 25.12.6
         run: |
           git clone --depth 1 \
             --branch v25.12.6 \
             https://github.com/openwrt/openwrt.git openwrt
 
-      - name: Install Argon
-        run: |
-          bash scripts/diy.sh
-
-      - name: Install Nikki feed
+      - name: Install package feeds
         run: |
           bash scripts/feeds.sh
 
-      - name: Configure firmware
+      - name: Install Argon theme
+        run: |
+          bash scripts/diy.sh
+
+      - name: Load R619AC configuration
         run: |
           cd openwrt
           cp ../config/r619ac.config .config
@@ -54,24 +54,36 @@ jobs:
         run: |
           bash scripts/check.sh
 
-      - name: Download packages
+      - name: Download source packages
         run: |
           cd openwrt
           make download -j8
 
-      - name: Compile firmware
+      - name: Compile full firmware
         run: |
           cd openwrt
           make -j2 V=s
 
-      - name: Check firmware
+      - name: Verify firmware images
         run: |
           cd openwrt
-          find bin/targets/ipq40xx/generic \
-            -maxdepth 1 -type f -print
-          find bin/targets/ipq40xx/generic \
-            -name '*r619ac-128m*squashfs-sysupgrade.bin' \
-            | grep -q .
+          TARGET="bin/targets/ipq40xx/generic"
+
+          test -d "$TARGET"
+
+          find "$TARGET" -maxdepth 1 -type f -print
+
+          IMAGE=$(find "$TARGET" -maxdepth 1 \
+            -type f \
+            -name '*p2w_r619ac-128m-squashfs-sysupgrade.bin' \
+            | head -n 1)
+
+          if [ -z "$IMAGE" ]; then
+            echo "ERROR: R619AC sysupgrade image missing"
+            exit 1
+          fi
+
+          echo "Firmware image: $IMAGE"
 
       - name: Collect firmware
         run: |
@@ -79,34 +91,33 @@ jobs:
           cp -a openwrt/bin/targets/ipq40xx/generic/. \
             output/firmware/
 
-      - name: Collect APK
+      - name: Collect Nikki packages
         run: |
           mkdir -p output/packages
-          find openwrt/bin/packages -type f \
+
+          find openwrt/bin/packages \
+            -type f \
             \( -name '*nikki*.apk' \
             -o -name '*mihomo*.apk' \
-            -o -name '*argon*.apk' \
-            -o -name '*smartdns*.apk' \
-            -o -name '*ddns*.apk' \
-            -o -name '*upnp*.apk' \) \
+            -o -name '*yq*.apk' \) \
             -exec cp -n {} output/packages/ \;
 
-      - name: Save config
+      - name: Save build configuration
         run: |
           cp openwrt/.config output/r619ac.config
 
-      - name: Upload firmware
+      - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: R619AC-128M-Firmware
+          name: R619AC-128M-OpenWrt-Firmware
           path: output/firmware/
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload packages
+      - name: Upload packages and config
         uses: actions/upload-artifact@v4
         with:
-          name: R619AC-Nikki-APK
+          name: R619AC-Nikki-APK-Packages
           path: |
             output/packages/
             output/r619ac.config

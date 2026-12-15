@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -euo pipefail
+set -Eeuo pipefail
 
 echo "======================================"
 echo "R619AC Nikki Feed Installation"
@@ -10,29 +10,34 @@ cd openwrt
 
 FEED_LINE="src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main"
 
-# Add Nikki feed
+# Add Nikki feed only once
 if ! grep -Fq "OpenWrt-nikki.git" feeds.conf.default; then
     echo "$FEED_LINE" >> feeds.conf.default
 fi
 
-echo "[1/3] Updating feeds..."
+echo "[1/4] Updating OpenWrt feeds"
 
 ./scripts/feeds update -a
 
-echo "[2/3] Installing feeds..."
+echo "[2/4] Installing OpenWrt feeds"
 
 ./scripts/feeds install -a
 
-echo "[3/3] Checking Nikki packages..."
+echo "[3/4] Checking Nikki feed"
 
-for package in nikki luci-app-nikki luci-i18n-nikki-zh-cn; do
-    if [ -d "package/feeds/nikki/$package" ]; then
-        echo "[OK] $package"
+./scripts/feeds list -r nikki
+
+echo "[4/4] Checking Nikki packages"
+
+for pkg in nikki luci-app-nikki luci-i18n-nikki-zh-cn mihomo-meta; do
+    if ./scripts/feeds list -r nikki | awk '{print $1}' | grep -Fxq "$pkg"; then
+        echo "[OK] $pkg"
     else
-        echo "[INFO] Checking package: $package"
+        echo "[ERROR] Missing Nikki package: $pkg"
+        exit 1
     fi
 done
 
 echo "======================================"
-echo "Nikki Feed installation completed"
+echo "Nikki feed installation completed"
 echo "======================================"
