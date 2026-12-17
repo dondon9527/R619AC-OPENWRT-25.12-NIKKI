@@ -42,8 +42,11 @@ jobs:
       - name: Install Argon theme
         run: bash scripts/diy.sh
 
-      - name: Load R619AC configuration
+      - name: Apply root filesystem overlay and load configuration
         run: |
+          mkdir -p openwrt/files
+          cp -a files/. openwrt/files/
+          chmod +x openwrt/files/etc/uci-defaults/99-luci-language
           cd openwrt
           cp ../config/r619ac.config .config
           make defconfig
