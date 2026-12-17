@@ -7,10 +7,18 @@ echo "======================================"
 
 cd openwrt
 
-FEED_LINE="src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main"
-if ! grep -Fq "OpenWrt-nikki.git" feeds.conf.default; then
-    echo "$FEED_LINE" >> feeds.conf.default
-fi
+FEED_LINES=(
+    "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main"
+    "src-git smartdns https://github.com/pymumu/openwrt-smartdns.git;master"
+    "src-git smartdns_luci https://github.com/pymumu/luci-app-smartdns.git;master"
+)
+for feed_line in "${FEED_LINES[@]}"; do
+    feed_url="${feed_line#* }"
+    feed_url="${feed_url#* }"
+    if ! grep -Fq "${feed_url%%;*}" feeds.conf.default; then
+        echo "$feed_line" >> feeds.conf.default
+    fi
+done
 
 echo "[1/6] Updating feeds"
 ./scripts/feeds update -a
@@ -37,7 +45,7 @@ REQUIRED_FEEDS=(
 
 AVAILABLE="$(./scripts/feeds list | awk '{print $1}')"
 for pkg in "${REQUIRED_FEEDS[@]}"; do
-    if ! printf '%s\n' "$AVAILABLE" | grep -Fxq "$pkg"; then
+    if ! grep -Fxq "$pkg" <<< "$AVAILABLE"; then
         echo "[ERROR] Required feed package not found: $pkg"
         exit 1
     fi
@@ -47,7 +55,7 @@ done
 echo "[3/6] Checking Nikki feed packages"
 NIKKI_PACKAGES="$(./scripts/feeds list -r nikki | awk '{print $1}')"
 for pkg in nikki luci-app-nikki luci-i18n-nikki-zh-cn mihomo-meta; do
-    if printf '%s\n' "$NIKKI_PACKAGES" | grep -Fxq "$pkg"; then
+    if grep -Fxq "$pkg" <<< "$NIKKI_PACKAGES"; then
         echo "[OK] Nikki package: $pkg"
     else
         echo "[ERROR] Missing Nikki package: $pkg"
