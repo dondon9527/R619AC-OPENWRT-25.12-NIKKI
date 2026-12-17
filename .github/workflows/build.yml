@@ -39,6 +39,31 @@ jobs:
       - name: Install Nikki and OpenClash sources
         run: bash scripts/feeds.sh
 
+      - name: Install OpenClash Meta core (ARMv7)
+        run: |
+          set -Eeuo pipefail
+          CORE_COMMIT="b39bb7f427773b2058e2458b05d2903165150a09"
+          CORE_URL="https://raw.githubusercontent.com/vernesong/OpenClash/${CORE_COMMIT}/master/meta/clash-linux-armv7.tar.gz"
+          TMP_DIR="$(mktemp -d)"
+          mkdir -p files/etc/openclash/core
+          curl -fL --retry 3 --retry-delay 2 "${CORE_URL}" -o "${TMP_DIR}/openclash-meta-armv7.tar.gz"
+          tar -tzf "${TMP_DIR}/openclash-meta-armv7.tar.gz"
+          tar -xzf "${TMP_DIR}/openclash-meta-armv7.tar.gz" -C "${TMP_DIR}"
+          CORE_BIN="$(find "${TMP_DIR}" -type f ! -name '*.tar.gz' -print -quit)"
+          if [ -z "${CORE_BIN}" ]; then
+            echo "ERROR: OpenClash Meta archive contains no core binary"
+            exit 1
+          fi
+          file "${CORE_BIN}"
+          readelf -h "${CORE_BIN}" | grep -E 'Class:|Machine:'
+          readelf -h "${CORE_BIN}" | grep -q 'Class:.*ELF32'
+          readelf -h "${CORE_BIN}" | grep -q 'Machine:.*ARM'
+          install -m 0755 "${CORE_BIN}" files/etc/openclash/core/clash_meta
+          ln -sfn /etc/openclash/core/clash_meta files/etc/openclash/clash
+          echo "OpenClash Meta ARMv7 core installed into firmware overlay"
+          ls -lh files/etc/openclash/core/clash_meta
+          rm -rf "${TMP_DIR}"
+
       - name: Install Argon theme
         run: bash scripts/diy.sh
 
@@ -95,7 +120,15 @@ jobs:
           readelf -h "$MIHOMO_BIN" | grep -E 'Class:|Machine:'
           readelf -h "$MIHOMO_BIN" | grep -q 'Class:.*ELF32'
           readelf -h "$MIHOMO_BIN" | grep -q 'Machine:.*ARM'
-          echo "Mihomo binary verified as ELF32 ARM"
+          echo "Nikki Mihomo binary verified as ELF32 ARM"
+
+          OPENCLASH_CORE="files/etc/openclash/core/clash_meta"
+          test -x "$OPENCLASH_CORE"
+          file "$OPENCLASH_CORE"
+          readelf -h "$OPENCLASH_CORE" | grep -E 'Class:|Machine:'
+          readelf -h "$OPENCLASH_CORE" | grep -q 'Class:.*ELF32'
+          readelf -h "$OPENCLASH_CORE" | grep -q 'Machine:.*ARM'
+          echo "OpenClash Meta core verified as ELF32 ARM"
 
       - name: Collect firmware and packages
         run: |
@@ -142,7 +175,7 @@ jobs:
           body: |
             P&W R619AC 128M firmware built from official OpenWrt 25.12.6.
 
-            Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app, Argon, SmartDNS, UPnP and DDNS.
+            Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app + OpenClash Meta ARMv7 core, Argon, SmartDNS, UPnP and DDNS.
 
             The CI job verifies that the Nikki Mihomo binary is ELF32 ARM before publishing.
             Nikki and OpenClash are both included; do not enable both transparent-proxy services simultaneously.
