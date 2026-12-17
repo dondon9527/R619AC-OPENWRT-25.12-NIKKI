@@ -24,14 +24,16 @@ check_required CONFIG_TARGET_ipq40xx
 check_required CONFIG_TARGET_ipq40xx_generic
 check_required CONFIG_TARGET_ipq40xx_generic_DEVICE_p2w_r619ac-128m
 
-echo "===== LuCI ====="
+echo "===== LuCI / Chinese ====="
 check_required CONFIG_PACKAGE_luci
 check_required CONFIG_PACKAGE_luci-base
 check_required CONFIG_PACKAGE_luci-compat
+check_required CONFIG_PACKAGE_luci-i18n-base-zh-cn
 
 echo "===== Nikki / Mihomo ====="
 check_required CONFIG_PACKAGE_nikki
 check_required CONFIG_PACKAGE_luci-app-nikki
+check_required CONFIG_PACKAGE_luci-i18n-nikki-zh-cn
 check_required CONFIG_PACKAGE_mihomo-meta
 
 echo "===== Nikki dependencies ====="
@@ -45,8 +47,8 @@ for pkg in bash ruby ruby-yaml unzip dnsmasq-full; do
     check_required "CONFIG_PACKAGE_$pkg"
 done
 
-echo "===== Other requested packages ====="
-for pkg in luci-theme-argon smartdns luci-app-smartdns luci-app-upnp miniupnpd-nftables ddns-scripts ddns-scripts-services luci-app-ddns; do
+echo "===== Other requested packages and translations ====="
+for pkg in luci-theme-argon smartdns luci-app-smartdns luci-i18n-smartdns-zh-cn luci-app-upnp luci-i18n-upnp-zh-cn miniupnpd-nftables ddns-scripts ddns-scripts-services luci-app-ddns luci-i18n-ddns-zh-cn; do
     check_required "CONFIG_PACKAGE_$pkg"
 done
 
