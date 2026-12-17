@@ -29,6 +29,12 @@ REQUIRED_FEEDS=(
     mihomo-meta
     luci
     luci-ssl
+    luci-compat
+    bash
+    ruby
+    ruby-yaml
+    unzip
+    wget-ssl
     smartdns
     luci-app-smartdns
     luci-i18n-smartdns-zh-cn
