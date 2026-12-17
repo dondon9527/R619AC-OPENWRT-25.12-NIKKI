@@ -12,13 +12,39 @@ if ! grep -Fq "OpenWrt-nikki.git" feeds.conf.default; then
     echo "$FEED_LINE" >> feeds.conf.default
 fi
 
-echo "[1/5] Updating OpenWrt feeds"
+echo "[1/6] Updating feeds"
 ./scripts/feeds update -a
 
-echo "[2/5] Installing OpenWrt feeds"
-./scripts/feeds install -a
+echo "[2/6] Installing only required feed packages"
+# Avoid installing every optional package from all feeds. Some unrelated
+# packages currently introduce Kconfig recursive dependencies (e.g. weechat).
+REQUIRED_FEEDS=(
+    nikki
+    luci-app-nikki
+    luci-i18n-nikki-zh-cn
+    mihomo-meta
+    smartdns
+    luci-app-smartdns
+    luci-i18n-smartdns-zh-cn
+    miniupnpd-nftables
+    luci-app-upnp
+    luci-i18n-upnp-zh-cn
+    ddns-scripts
+    ddns-scripts-services
+    luci-app-ddns
+    luci-i18n-ddns-zh-cn
+)
 
-echo "[3/5] Checking Nikki feed"
+AVAILABLE="$(./scripts/feeds list | awk '{print $1}')"
+for pkg in "${REQUIRED_FEEDS[@]}"; do
+    if ! printf '%s\n' "$AVAILABLE" | grep -Fxq "$pkg"; then
+        echo "[ERROR] Required feed package not found: $pkg"
+        exit 1
+    fi
+    ./scripts/feeds install "$pkg"
+done
+
+echo "[3/6] Checking Nikki feed packages"
 NIKKI_PACKAGES="$(./scripts/feeds list -r nikki | awk '{print $1}')"
 for pkg in nikki luci-app-nikki luci-i18n-nikki-zh-cn mihomo-meta; do
     if printf '%s\n' "$NIKKI_PACKAGES" | grep -Fxq "$pkg"; then
@@ -29,19 +55,25 @@ for pkg in nikki luci-app-nikki luci-i18n-nikki-zh-cn mihomo-meta; do
     fi
 done
 
-echo "[4/5] Downloading official OpenClash source"
+echo "[4/6] Resolve Mihomo Kconfig conflict"
+# The upstream alpha/meta packages mutually declare CONFLICTS, which
+# generates recursive Kconfig dependencies on this OpenWrt branch.
+# This firmware selects mihomo-meta only, so remove the reciprocal Kconfig
+# conflict declarations while keeping the package variants separate.
+sed -i '/^[[:space:]]*CONFLICTS:=mihomo-alpha[[:space:]]*$/d' package/feeds/nikki/mihomo-meta/Makefile
+sed -i '/^[[:space:]]*CONFLICTS:=mihomo-meta[[:space:]]*$/d' package/feeds/nikki/mihomo-alpha/Makefile
+grep -q 'Package/mihomo-meta' package/feeds/nikki/mihomo-meta/Makefile
+grep -q 'Package/mihomo-alpha' package/feeds/nikki/mihomo-alpha/Makefile
+
+echo "[5/6] Downloading official OpenClash source"
 OPENCLASH_DIR="package/luci-app-openclash"
 if [ -e "$OPENCLASH_DIR" ]; then
     rm -rf "$OPENCLASH_DIR"
 fi
 git clone --depth 1 https://github.com/vernesong/OpenClash.git "$OPENCLASH_DIR"
-
 if [ ! -f "$OPENCLASH_DIR/luci-app-openclash/Makefile" ]; then
     echo "[ERROR] Official OpenClash package Makefile not found"
     exit 1
 fi
 
-echo "[5/5] OpenClash source verified"
-echo "======================================"
-echo "Nikki and OpenClash sources are ready"
-echo "======================================"
+echo "[6/6] Sources and selected feeds are ready"
