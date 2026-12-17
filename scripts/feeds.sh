@@ -7,18 +7,9 @@ echo "======================================"
 
 cd openwrt
 
-FEED_LINES=(
-    "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main"
-    "src-git smartdns https://github.com/pymumu/openwrt-smartdns.git;master"
-    "src-git smartdns_luci https://github.com/pymumu/luci-app-smartdns.git;master"
-)
-for feed_line in "${FEED_LINES[@]}"; do
-    feed_url="${feed_line#* }"
-    feed_url="${feed_url#* }"
-    if ! grep -Fq "${feed_url%%;*}" feeds.conf.default; then
-        echo "$feed_line" >> feeds.conf.default
-    fi
-done
+# SmartDNS and its LuCI app are already provided by the official
+# OpenWrt packages and luci feeds. Do not add the upstream application
+# repositories as feeds: their repository roots are not feed-index compatible.
 
 echo "[1/6] Updating feeds"
 ./scripts/feeds update -a
@@ -31,6 +22,8 @@ REQUIRED_FEEDS=(
     luci-app-nikki
     luci-i18n-nikki-zh-cn
     mihomo-meta
+    luci
+    luci-ssl
     smartdns
     luci-app-smartdns
     luci-i18n-smartdns-zh-cn
