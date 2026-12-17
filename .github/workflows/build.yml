@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -36,13 +36,11 @@ jobs:
             --branch v25.12.6 \
             https://github.com/openwrt/openwrt.git openwrt
 
-      - name: Install package feeds
-        run: |
-          bash scripts/feeds.sh
+      - name: Install Nikki and OpenClash sources
+        run: bash scripts/feeds.sh
 
       - name: Install Argon theme
-        run: |
-          bash scripts/diy.sh
+        run: bash scripts/diy.sh
 
       - name: Load R619AC configuration
         run: |
@@ -51,8 +49,7 @@ jobs:
           make defconfig
 
       - name: Verify configuration
-        run: |
-          bash scripts/check.sh
+        run: bash scripts/check.sh
 
       - name: Download source packages
         run: |
@@ -64,47 +61,57 @@ jobs:
           cd openwrt
           make -j2 V=s
 
-      - name: Verify firmware images
+      - name: Verify firmware image and Mihomo ARM binary
         run: |
+          set -Eeuo pipefail
           cd openwrt
           TARGET="bin/targets/ipq40xx/generic"
-
           test -d "$TARGET"
 
-          find "$TARGET" -maxdepth 1 -type f -print
-
-          IMAGE=$(find "$TARGET" -maxdepth 1 \
-            -type f \
+          IMAGE=$(find "$TARGET" -maxdepth 1 -type f \
             -name '*p2w_r619ac-128m-squashfs-sysupgrade.bin' \
             | head -n 1)
-
           if [ -z "$IMAGE" ]; then
-            echo "ERROR: R619AC sysupgrade image missing"
+            echo "ERROR: R619AC 128M sysupgrade image missing"
+            exit 1
+          fi
+          echo "Firmware image: $IMAGE"
+          ls -lh "$IMAGE"
+          sha256sum "$IMAGE"
+
+          MIHOMO_BIN=$(find build_dir staging_dir -type f \
+            -path '*/usr/libexec/mihomo' -print -quit)
+          if [ -z "$MIHOMO_BIN" ]; then
+            echo "ERROR: built Mihomo binary not found"
+            find build_dir staging_dir -type f -name mihomo -print || true
             exit 1
           fi
 
-          echo "Firmware image: $IMAGE"
+          echo "Checking Mihomo binary: $MIHOMO_BIN"
+          file "$MIHOMO_BIN"
+          readelf -h "$MIHOMO_BIN" | grep -E 'Class:|Machine:'
+          readelf -h "$MIHOMO_BIN" | grep -q 'Class:.*ELF32'
+          readelf -h "$MIHOMO_BIN" | grep -q 'Machine:.*ARM'
+          echo "Mihomo binary verified as ELF32 ARM"
 
-      - name: Collect firmware
+      - name: Collect firmware and packages
         run: |
-          mkdir -p output/firmware
-          cp -a openwrt/bin/targets/ipq40xx/generic/. \
-            output/firmware/
+          set -Eeuo pipefail
+          mkdir -p output/firmware output/packages
+          cp -a openwrt/bin/targets/ipq40xx/generic/. output/firmware/
 
-      - name: Collect Nikki packages
-        run: |
-          mkdir -p output/packages
-
-          find openwrt/bin/packages \
-            -type f \
+          find openwrt/bin/packages -type f \
             \( -name '*nikki*.apk' \
             -o -name '*mihomo*.apk' \
-            -o -name '*yq*.apk' \) \
+            -o -name '*yq*.apk' \
+            -o -name '*openclash*.apk' \) \
             -exec cp -n {} output/packages/ \;
 
-      - name: Save build configuration
-        run: |
           cp openwrt/.config output/r619ac.config
+          echo "Collected firmware:"
+          ls -lh output/firmware
+          echo "Collected selected APK packages:"
+          ls -lh output/packages || true
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
@@ -117,9 +124,28 @@ jobs:
       - name: Upload packages and config
         uses: actions/upload-artifact@v4
         with:
-          name: R619AC-Nikki-APK-Packages
+          name: R619AC-Nikki-OpenClash-APK-Packages
           path: |
             output/packages/
             output/r619ac.config
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: r619ac-25.12.6-${{ github.run_number }}
+          name: R619AC OpenWrt 25.12.6 Build #${{ github.run_number }}
+          body: |
+            P&W R619AC 128M firmware built from official OpenWrt 25.12.6.
+
+            Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app, Argon, SmartDNS, UPnP and DDNS.
+
+            The CI job verifies that the Nikki Mihomo binary is ELF32 ARM before publishing.
+            Nikki and OpenClash are both included; do not enable both transparent-proxy services simultaneously.
+          draft: false
+          prerelease: false
+          files: |
+            output/firmware/*
+            output/packages/*
+            output/r619ac.config
