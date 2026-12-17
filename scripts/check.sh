@@ -5,6 +5,15 @@ echo "======================================"
 echo "R619AC 128M Firmware Configuration Check"
 echo "======================================"
 
+OPENCLASH_CORE="files/etc/openclash/core/clash_meta"
+if [ ! -x "$OPENCLASH_CORE" ]; then
+    echo "[ERROR] OpenClash Meta ARMv7 core missing from firmware overlay"
+    exit 1
+fi
+readelf -h "$OPENCLASH_CORE" | grep -q 'Class:.*ELF32'
+readelf -h "$OPENCLASH_CORE" | grep -q 'Machine:.*ARM'
+echo "[OK] OpenClash Meta core: ELF32 ARMv7"
+
 cd openwrt
 CONFIG=".config"
 [ -f "$CONFIG" ] || { echo "ERROR: .config not found"; exit 1; }
