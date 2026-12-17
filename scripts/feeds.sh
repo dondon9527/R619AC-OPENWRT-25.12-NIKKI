@@ -7,6 +7,11 @@ echo "======================================"
 
 cd openwrt
 
+# Nikki is maintained in a separate OpenWrt feed; register it before updating feeds.
+if ! grep -q '^src-git nikki ' feeds.conf.default; then
+    echo 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main' >> feeds.conf.default
+fi
+
 # SmartDNS and its LuCI app are already provided by the official
 # OpenWrt packages and luci feeds. Do not add the upstream application
 # repositories as feeds: their repository roots are not feed-index compatible.
