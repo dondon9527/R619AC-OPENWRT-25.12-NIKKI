@@ -28,7 +28,7 @@ echo "===== LuCI / Chinese ====="
 check_required CONFIG_PACKAGE_luci
 check_required CONFIG_PACKAGE_luci-base
 check_required CONFIG_PACKAGE_luci-compat
-check_required CONFIG_PACKAGE_luci-i18n-base-zh-cn
+check_required CONFIG_LUCI_LANG_zh_Hans
 
 echo "===== Nikki / Mihomo ====="
 check_required CONFIG_PACKAGE_nikki
