@@ -88,4 +88,16 @@ if [ ! -f "$OPENCLASH_DIR/luci-app-openclash/Makefile" ]; then
     exit 1
 fi
 
-echo "[6/6] Sources and selected feeds are ready"
+echo "[6/6] Installing LuCI CPU frequency control app"
+CPUFREQ_DIR="package/luci-app-cpufreq"
+if [ -e "$CPUFREQ_DIR" ]; then
+    rm -rf "$CPUFREQ_DIR"
+fi
+git clone --depth 1 https://github.com/openwrt-xiaomi/luci-app-cpufreq.git "$CPUFREQ_DIR"
+if [ ! -f "$CPUFREQ_DIR/Makefile" ]; then
+    echo "[ERROR] luci-app-cpufreq Makefile not found"
+    exit 1
+fi
+
+echo "[OK] CPU frequency control app source downloaded"
+echo "Note: this app only controls kernel-exposed CPU frequency/governor settings; it does not unlock hardware overclocking."
