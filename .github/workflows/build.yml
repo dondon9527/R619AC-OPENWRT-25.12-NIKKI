@@ -45,36 +45,21 @@ jobs:
         run: |
           set -Eeuo pipefail
           ASSET="mihomo-linux-armv7-${MIHOMO_VERSION}.gz"
-          API_JSON="$(mktemp)"
           TMP_DIR="$(mktemp -d)"
-          trap 'rm -rf "$API_JSON" "$TMP_DIR"' EXIT
+          trap 'rm -rf "$TMP_DIR"' EXIT
 
-          # Read the official release asset URL and SHA256 from GitHub metadata.
+          # Download the exact ARMv7 asset directly from the official GitHub Release.
+          # Avoid the GitHub Releases API here: Actions runner received HTTP 403 from api.github.com.
+          DOWNLOAD_URL="https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/${ASSET}"
           curl -fL --retry 3 --retry-delay 2 \
-            "https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/${MIHOMO_VERSION}" \
-            -o "$API_JSON"
+            -H "Accept: application/octet-stream" \
+            "$DOWNLOAD_URL" -o "$TMP_DIR/$ASSET"
 
-          read -r DOWNLOAD_URL EXPECTED_SHA256 < <(
-            python3 - "$API_JSON" "$ASSET" <<'PY'
-          import json, sys
-          with open(sys.argv[1], encoding="utf-8") as f:
-              release = json.load(f)
-          asset = next((a for a in release.get("assets", []) if a.get("name") == sys.argv[2]), None)
-          if asset is None:
-              raise SystemExit("ERROR: official Mihomo ARMv7 asset not found: " + sys.argv[2])
-          digest = asset.get("digest") or ""
-          if not digest.startswith("sha256:"):
-              raise SystemExit("ERROR: official asset has no SHA256 digest; refusing unverified download")
-          print(asset["browser_download_url"], digest.split(":", 1)[1])
-          PY
-          )
-
-          curl -fL --retry 3 --retry-delay 2 "$DOWNLOAD_URL" -o "$TMP_DIR/$ASSET"
-          echo "$EXPECTED_SHA256  $TMP_DIR/$ASSET" | sha256sum -c -
-
-          # The official release asset is gzip-compressed; install it under OpenClash's expected name.
+          # Validate the gzip stream before extracting the executable.
+          gzip -t "$TMP_DIR/$ASSET"
           gzip -dc "$TMP_DIR/$ASSET" > "$TMP_DIR/clash_meta"
           chmod 0755 "$TMP_DIR/clash_meta"
+
           file "$TMP_DIR/clash_meta"
           readelf -h "$TMP_DIR/clash_meta" | grep -E 'Class:|Machine:'
           readelf -h "$TMP_DIR/clash_meta" | grep -q 'Class:.*ELF32'
@@ -83,7 +68,8 @@ jobs:
           mkdir -p files/etc/openclash/core
           install -m 0755 "$TMP_DIR/clash_meta" files/etc/openclash/core/clash_meta
           ln -sfn /etc/openclash/core/clash_meta files/etc/openclash/clash
-          echo "Official Mihomo ${MIHOMO_VERSION} ARMv7 core installed and SHA256 verified"
+          echo "Official Mihomo ${MIHOMO_VERSION} ARMv7 core installed; gzip and ELF architecture checks passed"
+          sha256sum files/etc/openclash/core/clash_meta
           ls -lh files/etc/openclash/core/clash_meta
 
       - name: Install Argon theme
@@ -197,7 +183,7 @@ jobs:
           body: |
             P&W R619AC 128M firmware built from official OpenWrt 25.12.6.
 
-            Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app + official Mihomo v1.19.35 ARMv7 core (SHA256 verified), Argon, SmartDNS, UPnP and DDNS.
+            Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app + official Mihomo v1.19.35 ARMv7 core, Argon, SmartDNS, UPnP and DDNS.
 
             The CI job verifies that the Nikki Mihomo binary is ELF32 ARM before publishing.
             Nikki and OpenClash are both included; do not enable both transparent-proxy services simultaneously.
