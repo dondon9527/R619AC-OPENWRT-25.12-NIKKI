@@ -1,4 +1,4 @@
-name: R619AC OpenWrt 25.12.6 Full Firmware
+name: R619AC OpenWrt 25.12.7 Full Firmware
 
 on:
   workflow_dispatch:
@@ -30,10 +30,10 @@ jobs:
             subversion swig time xsltproc libelf-dev \
             device-tree-compiler
 
-      - name: Clone OpenWrt 25.12.6
+      - name: Clone OpenWrt 25.12.7
         run: |
           git clone --depth 1 \
-            --branch v25.12.6 \
+            --branch v25.12.7 \
             https://github.com/openwrt/openwrt.git openwrt
 
       - name: Install Nikki and OpenClash sources
@@ -178,10 +178,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: r619ac-25.12.6-${{ github.run_number }}
-          name: R619AC OpenWrt 25.12.6 Build #${{ github.run_number }}
+          tag_name: r619ac-25.12.7-${{ github.run_number }}
+          name: R619AC OpenWrt 25.12.7 Build #${{ github.run_number }}
           body: |
-            P&W R619AC 128M firmware built from official OpenWrt 25.12.6.
+            P&W R619AC 128M firmware built from official OpenWrt 25.12.7.
 
             Included: Nikki + target-built Mihomo Meta, OpenClash LuCI app + official Mihomo v1.19.35 ARMv7 core, Argon, SmartDNS, UPnP and DDNS.
 
