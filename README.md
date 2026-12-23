@@ -1,4 +1,4 @@
-# R619AC OpenWrt 25.12.6 Full Firmware
+# R619AC OpenWrt 25.12.7 Full Firmware
 
 ## Device
 - Model: P&W R619AC 128M
@@ -8,7 +8,7 @@
 - Flash: 128MB NAND; RAM: 512MB
 
 ## Build
-- Base: official OpenWrt 25.12.6
+- Base: official OpenWrt 25.12.7
 - Package manager: APK
 - Build: GitHub Actions
 - Default LAN address: 192.168.1.1
@@ -26,7 +26,7 @@
 
 ## Build and download
 1. Open the repository Actions page.
-2. Run **R619AC OpenWrt 25.12.6 Full Firmware**.
+2. Run **R619AC OpenWrt 25.12.7 Full Firmware**.
 3. Wait for the build and ARM ELF verification to finish.
 4. Download the firmware from the workflow artifact or the automatically published Release.
 
